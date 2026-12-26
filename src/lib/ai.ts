@@ -14,6 +14,7 @@ export interface AiStatus {
   ai: boolean;
   supabase: boolean;
   accessCode: boolean;
+  sync: boolean;
   offline: boolean;
   loaded: boolean;
 }
@@ -21,7 +22,7 @@ export interface AiStatus {
 let cached: AiStatus | null = null;
 
 export function useAiStatus(): AiStatus {
-  const [s, setS] = useState<AiStatus>(cached ?? { ai: false, supabase: false, accessCode: false, offline: false, loaded: false });
+  const [s, setS] = useState<AiStatus>(cached ?? { ai: false, supabase: false, accessCode: false, sync: false, offline: false, loaded: false });
   useEffect(() => {
     if (cached) return;
     fetch("/api/status", { cache: "no-store" })
@@ -30,7 +31,7 @@ export function useAiStatus(): AiStatus {
         cached = { ...j, offline: false, loaded: true };
         setS(cached!);
       })
-      .catch(() => setS({ ai: false, supabase: false, accessCode: false, offline: true, loaded: true }));
+      .catch(() => setS({ ai: false, supabase: false, accessCode: false, sync: false, offline: true, loaded: true }));
   }, []);
   return s;
 }

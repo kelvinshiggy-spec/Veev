@@ -247,7 +247,7 @@ function Studio({ tab, title, hint, modes }: { tab: EditTab; title: string; hint
                     {live || cur.feedback || "Okay, let me look…"}
                   </div>
                 )}
-                <p className="text-xs text-ink-3">Photos stay on your phone. When you ask {cn}, that photo is sent privately to the AI for feedback and isn&apos;t kept there.</p>
+                <p className="text-xs text-ink-3">Your photos are private. When you ask {cn}, that photo is sent privately to the AI for feedback and isn&apos;t kept there.</p>
               </>
             ) : (
               <p className="text-sm text-ink-3">

@@ -11,6 +11,7 @@ import { BRAND } from "@/lib/brand";
 import { cx, haptic } from "@/lib/util";
 import { ReminderRunner } from "./reminders";
 import { SyncRunner } from "./sync-runner";
+import { CloudSync } from "./cloud-sync";
 import { CheerBubble } from "./cheer";
 import { QuickChat } from "./quick-chat";
 import { useCompanionName } from "./companion-name";
@@ -231,7 +232,7 @@ function Gate({ children }: { children: ReactNode }) {
   const { status, vault } = useStore();
   const path = usePathname();
   const router = useRouter();
-  const open = ["/welcome", "/help"].includes(path);
+  const open = ["/welcome", "/help", "/me/sync"].includes(path);
   const needsOnboarding = status === "ready" && !vault.profile.onboarded && !open;
 
   useEffect(() => {
@@ -247,7 +248,7 @@ function Gate({ children }: { children: ReactNode }) {
   if (status === "locked" && path !== "/help") return <LockScreen />;
   if (needsOnboarding) return null;
 
-  const bare = path === "/welcome";
+  const bare = path === "/welcome" || !vault.profile.onboarded;
   if (path === "/voice") return <>{children}</>; // full-screen; the page has its own Help and close buttons
   return (
     <>
@@ -267,6 +268,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <SafetyProvider>
       <ThemeApplier />
       <ServiceWorker />
+      <CloudSync />
       <Gate>{children}</Gate>
     </SafetyProvider>
   );

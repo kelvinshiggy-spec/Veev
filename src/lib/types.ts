@@ -331,6 +331,7 @@ export interface Vault {
   companion: Companion;
   manifesto: Manifesto;
   usage: { month: string; aiCalls: number; voiceMinutes: number };
+  sync?: { code: string; version: string }; // this device's link to the online copy; never uploaded
 }
 
 export interface Todo {

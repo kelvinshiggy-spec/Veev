@@ -46,6 +46,7 @@ Any Node host that runs `next start` also works.
 |---|---|---|---|
 | Anthropic API key | For Clarity | `ANTHROPIC_API_KEY` | Powers the AI companion, rewrites, idea builder, therapy prep, weekly reflection. Server-side only. |
 | Access code **or** Supabase sign-in | Yes, if the API key is set | `VEEV_ACCESS_CODE`, or the Supabase vars (+ optional `VEEV_ALLOWED_EMAILS`) | Stops strangers from using the AI route and spending your credits. In production Clarity refuses to run without one. |
+| Vercel Blob store (private) | Optional | Create it in Vercel → Storage and connect it to the project (sets `BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID`) | Sync between her browser and the home screen app. Encrypted on her device first. Free within Hobby limits. |
 | Supabase project | Optional | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sign-in and an **encrypted** cloud backup so she can restore on a new phone. |
 
 If you use Supabase: open the project's SQL editor and run [`supabase/schema.sql`](supabase/schema.sql).
@@ -63,9 +64,13 @@ The simplest setup is an API key plus a long random `VEEV_ACCESS_CODE`, which Ve
 - **Passcode lock.** When she sets a passcode, the vault is encrypted on the device with AES-GCM
   using a key derived from the passcode (PBKDF2-SHA-256, 310,000 iterations). The app auto-locks
   after a period in the background. The Help button stays reachable on the lock screen.
-- **Cloud backup holds ciphertext only.** Sync requires a passcode, and only the encrypted vault is
+- **Sync (Me → Sync) holds ciphertext only.** iPhone gives Safari and the home screen app separate
+  storage, so sync keeps one shared encrypted copy, media included. The key comes from a random sync
+  code that never reaches the server; losing it on every device means the online copy can't be read.
+  Changes from both sides are merged (`src/lib/merge.ts`), never overwritten.
+- **The older Supabase backup also holds ciphertext only.** It requires a passcode, and only the encrypted vault is
   uploaded. The database owner, including whoever runs the Supabase project, cannot read her
-  journals, letters or conversations. Media files stay on the device and are not synced.
+  journals, letters or conversations. That backup doesn't include media files.
 - **Nobody else has access.** There is no admin view, partner view or sharing feature that runs
   without her. Nothing is ever sent automatically to anyone. Messages and summaries are only
   shared when she taps Share or Copy herself.
@@ -81,8 +86,8 @@ The simplest setup is an API key plus a long random `VEEV_ACCESS_CODE`, which Ve
 
 - **Notifications** only fire while VEEV is open or was recently used. Push notifications for a
   closed app would need a push service (e.g. Web Push with VAPID keys), which isn't included yet.
-- **Media isn't synced** to the cloud (by design, for privacy and size). The data export can
-  include it if she turns that option on.
+- **Sync isn't instant.** Changes go up within about a minute, or right away when she leaves the app,
+  to stay inside the free storage plan's 2,000 saves a month. Videos over about 60 MB aren't synced.
 - **Activity and place ideas are generic.** There are no real venue, map or booking integrations.
 - **Clinical review.** The DBT-informed exercises, safety copy and crisis wording were written
   carefully but have not been reviewed by a clinician. Please have her therapist look them over.

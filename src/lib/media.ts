@@ -1,4 +1,5 @@
-// Private media (voice notes, videos, photos) stays on this device in IndexedDB.
+// Private media (voice notes, videos, photos) lives on this device in IndexedDB.
+// When sync is on, an encrypted copy also goes online (see cloud.ts).
 const DB = "veev-media";
 const STORE = "blobs";
 
@@ -66,7 +67,38 @@ export async function putMedia(id: string, blob: Blob) {
   });
 }
 
+interface RemoteMedia {
+  fetch: (id: string) => Promise<Blob | undefined>;
+  removed: (id: string) => void;
+}
+let remote: RemoteMedia | null = null;
+export const setRemoteMedia = (r: RemoteMedia | null) => {
+  remote = r;
+};
+
+export async function localMediaIds(): Promise<string[]> {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const r = d.transaction(STORE, "readonly").objectStore(STORE).getAllKeys();
+    r.onsuccess = () => res(r.result.map(String));
+    r.onerror = () => rej(r.error);
+  });
+}
+
+const fetching = new Map<string, Promise<Blob | undefined>>();
+/** Reads from this device, or fetches from the online copy when sync is on. */
 export async function getMedia(id: string): Promise<Blob | undefined> {
+  const here = await readLocalMedia(id);
+  if (here || !remote) return here;
+  let p = fetching.get(id);
+  if (!p) {
+    p = remote.fetch(id).finally(() => fetching.delete(id));
+    fetching.set(id, p);
+  }
+  return p;
+}
+
+export async function readLocalMedia(id: string): Promise<Blob | undefined> {
   const d = await db();
   return new Promise((res, rej) => {
     const tx = d.transaction(STORE, "readonly");
@@ -77,6 +109,7 @@ export async function getMedia(id: string): Promise<Blob | undefined> {
 }
 
 export async function removeMedia(id: string) {
+  remote?.removed(id);
   const d = await db();
   await new Promise<void>((res) => {
     const tx = d.transaction(STORE, "readwrite");

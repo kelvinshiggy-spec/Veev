@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { syncConfigured } from "@/server/sync-store";
 import { aiConfigured, supabaseConfigured } from "@/server/guard";
 
 export async function GET() {
@@ -7,6 +8,7 @@ export async function GET() {
     {
       ai: aiConfigured(),
       supabase: supabaseConfigured(),
+      sync: syncConfigured(),
       accessCode: !supabaseConfigured() && !!process.env.VEEV_ACCESS_CODE,
     },
     { headers: { "Cache-Control": "no-store" } },
