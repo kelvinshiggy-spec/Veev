@@ -33,8 +33,9 @@ export async function writeVault(token: string, body: Buffer, known: string | nu
     });
     return tag(r.etag);
   } catch (e) {
-    if (e instanceof BlobPreconditionFailedError || e instanceof BlobNotFoundError) return null;
-    if (!known && e instanceof BlobError && /already exists/i.test(e.message)) return null;
+    if (e instanceof BlobPreconditionFailedError) return null;
+    // These two have no error class of their own: already created, or deleted since it was read.
+    if (e instanceof BlobError && (known ? /does not exist/i : /already exists/i).test(e.message)) return null;
     throw e;
   }
 }
