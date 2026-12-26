@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Zap, Sparkles, Check, Volume2, Feather, Mic } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { useAiStatus } from "@/lib/ai";
 import type { Profile, Directness, PersonaId } from "@/lib/types";
 import { Button, Input, Label, ListEditor, Segmented, TextArea, Toggle, Notice, Chips } from "@/components/ui";
 import { APPEALING, COPING_TOOLS, GROUNDING, LOVES, WARNING_SIGNS, SUPPORT_ROLES, QUALITIES, VALUES } from "@/data/options";
@@ -38,6 +40,7 @@ const STEP_KEY = "veev.onboardStep";
 export default function Welcome() {
   const { vault, update } = useStore();
   const router = useRouter();
+  const st = useAiStatus();
   const [editName, setEditName] = useState(false);
   const [mode, setMode] = useState<"quick" | "full">(vault.profile.onboarded ? "full" : "quick");
   const steps = STEPS.filter((s) => mode === "full" || s.quick);
@@ -129,6 +132,12 @@ export default function Welcome() {
               <button onClick={() => setEditName(true)} className="text-sm text-ink-3 underline-offset-2 hover:underline">
                 Change name
               </button>
+            )}
+            {!vault.profile.onboarded && st.sync && (
+              <Link href="/me/sync" className="card block p-4">
+                <span className="block font-medium">I already have {BRAND.name}</span>
+                <span className="block text-sm text-ink-3">Bring everything over from your browser.</span>
+              </Link>
             )}
             {!vault.profile.onboarded && (
               <div>
@@ -352,8 +361,8 @@ export default function Welcome() {
         {step.key === "privacy" && (
           <>
             <ul className="space-y-3 text-[15px] leading-relaxed text-ink-2">
-              <li>Everything you write stays on this phone unless you choose to back it up.</li>
-              <li>Backups are encrypted with your passcode first. Nobody else, including whoever set up the app, can read them.</li>
+              <li>Everything you write stays on this phone unless you choose to turn on sync.</li>
+              <li>Synced copies are scrambled on your phone first. Nobody else, including whoever set up the app, can read them without your code.</li>
               <li>Nobody gets notified, sent anything, or shown anything unless you choose to.</li>
               <li>No ads, no analytics, no tracking.</li>
             </ul>

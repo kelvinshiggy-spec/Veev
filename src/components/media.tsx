@@ -9,6 +9,17 @@ import { Button } from "./ui";
 export function MediaView({ id, type, className }: { id: string; type: "audio" | "video" | "image"; className?: string }) {
   const [url, setUrl] = useState<string>();
   const [missing, setMissing] = useState(false);
+  const [tries, setTries] = useState(0);
+  // The other device may still be uploading it, so look again after each sync.
+  useEffect(() => {
+    if (!missing) return;
+    const retry = () => {
+      setMissing(false);
+      setTries((n) => n + 1);
+    };
+    window.addEventListener("veev:synced", retry);
+    return () => window.removeEventListener("veev:synced", retry);
+  }, [missing]);
   useEffect(() => {
     let u: string | undefined;
     getMedia(id)
@@ -21,8 +32,8 @@ export function MediaView({ id, type, className }: { id: string; type: "audio" |
     return () => {
       if (u) URL.revokeObjectURL(u);
     };
-  }, [id]);
-  if (missing) return <div className="text-xs text-ink-3">Media is stored on another device.</div>;
+  }, [id, tries]);
+  if (missing) return <div className="text-xs text-ink-3">This one is still on your other device.</div>;
   if (!url) return null;
   if (type === "image") // eslint-disable-next-line @next/next/no-img-element -- local blob URLs, next/image cannot optimize them
   return <img src={url} alt="" className={className} />;

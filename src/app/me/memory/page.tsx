@@ -35,7 +35,7 @@ export default function ClarityMemory() {
         <Card className="bg-surface-2">
           <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-ink-2">{ctx || "Nothing personal. It will only see what you type."}</pre>
         </Card>
-        <p className="mt-2 text-xs text-ink-3">Edit any of this in About me. Your conversation history stays on your device and is only sent along with the conversation you&apos;re in.</p>
+        <p className="mt-2 text-xs text-ink-3">Edit any of this in About me. Your conversation history is private to you and is only sent to the AI along with the conversation you&apos;re in.</p>
       </Section>
       <Section title="Stored conversations">
         <Notice>

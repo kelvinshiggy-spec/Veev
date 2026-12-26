@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles, Feather, UserRound, Stethoscope, Users, Brain, Bell, ShieldCheck, ChevronRight, BookOpen } from "lucide-react";
+import { Sparkles, Feather, UserRound, Stethoscope, Users, Brain, Bell, ShieldCheck, RefreshCw, ChevronRight, BookOpen } from "lucide-react";
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { Card, PageHeader, Section, Segmented, Toggle } from "@/components/ui";
@@ -20,6 +20,7 @@ const LINKS = [
   { href: "/me/support", icon: Users, title: "My people", body: "Who to call, and for what" },
   { href: "/me/memory", icon: Brain, title: "What my companion knows", body: "You decide what the AI may use" },
   { href: "/me/reminders", icon: Bell, title: "Reminders", body: "Gentle notes, on your terms" },
+  { href: "/me/sync", icon: RefreshCw, title: "Sync", body: "Keep your browser and home screen app matching" },
   { href: "/me/privacy", icon: ShieldCheck, title: "Privacy & data", body: "Lock, sync, export, delete" },
   { href: "/faith", icon: BookOpen, title: "Faith", body: "Daily verse and reflections" },
 ];
@@ -108,7 +109,7 @@ export default function Me() {
 
       <Section title="Cover photos" className="mt-2">
         <Card>
-          <p className="mb-3 text-sm text-ink-3">Your own photos for the top of Today (mountains, your home, the cats, your fave places). A different one each day. They stay on this phone.</p>
+          <p className="mb-3 text-sm text-ink-3">Your own photos for the top of Today (mountains, your home, the cats, your fave places). A different one each day. Only you see them.</p>
           {vault.settings.coverPhotoIds.length > 0 && (
             <div className="mb-3 grid grid-cols-3 gap-2">
               {vault.settings.coverPhotoIds.map((id) => (

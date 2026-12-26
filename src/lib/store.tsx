@@ -18,6 +18,8 @@ interface Ctx {
   locked: boolean;
   hasLock: boolean;
   update: (fn: (v: Vault) => Vault) => void;
+  peek: () => Vault;
+  commit: (fn: (v: Vault) => Vault) => Promise<void>;
   unlock: (passcode: string) => Promise<boolean>;
   lockNow: () => void;
   setPasscode: (passcode: string) => Promise<void>;
@@ -30,9 +32,17 @@ interface Ctx {
 
 const StoreCtx = createContext<Ctx | null>(null);
 
+function readRaw(): string | null {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+}
+
 function readSaved(): Saved | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = readRaw();
     return raw ? (JSON.parse(raw) as Saved) : null;
   } catch {
     return null;
@@ -41,17 +51,22 @@ function readSaved(): Saved | null {
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
-  const [vault, setVault] = useState<Vault>(emptyVault);
+  const [vault, setVaultState] = useState<Vault>(emptyVault);
   const [hasLock, setHasLock] = useState(false);
   const keyRef = useRef<{ key: CryptoKey; salt: Uint8Array } | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saving = useRef<Promise<void>>(Promise.resolve());
+  const lastRaw = useRef<string | null>(null); // what this tab last read or wrote
+  // `latest` always holds the newest vault, even before React has re-rendered.
   const latest = useRef(vault);
-  useEffect(() => {
-    latest.current = vault;
-  }, [vault]);
+  const setVault = useCallback((v: Vault) => {
+    latest.current = v;
+    setVaultState(v);
+  }, []);
 
   useEffect(() => {
     const saved = readSaved();
+    lastRaw.current = readRaw();
     if (!saved) {
       setStatus("ready");
     } else if (saved.enc) {
@@ -61,34 +76,73 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setVault(migrate(saved.data));
       setStatus("ready");
     }
-  }, []);
+  }, [setVault]);
 
-  const persist = useCallback(async (v: Vault) => {
+  const write = useCallback(async (v: Vault) => {
     try {
       if (keyRef.current) {
         const sealed = await seal(keyRef.current.key, keyRef.current.salt, JSON.stringify(v));
-        localStorage.setItem(KEY, JSON.stringify({ enc: true, sealed } satisfies Saved));
+        lastRaw.current = JSON.stringify({ enc: true, sealed } satisfies Saved);
       } else {
-        localStorage.setItem(KEY, JSON.stringify({ enc: false, data: v } satisfies Saved));
+        lastRaw.current = JSON.stringify({ enc: false, data: v } satisfies Saved);
       }
+      localStorage.setItem(KEY, lastRaw.current);
       window.dispatchEvent(new CustomEvent("veev:saved"));
     } catch (e) {
       console.warn("VEEV: could not save locally", e instanceof Error ? e.name : "error");
     }
   }, []);
+  // One save at a time, so an older copy can never land after a newer one.
+  const persist = useCallback((v: Vault) => (saving.current = saving.current.then(() => write(v))), [write]);
 
   const update = useCallback(
     (fn: (v: Vault) => Vault) => {
-      setVault((prev) => {
-        const next = { ...fn(prev), updatedAt: new Date().toISOString() };
-        latest.current = next;
-        if (saveTimer.current) clearTimeout(saveTimer.current);
-        saveTimer.current = setTimeout(() => persist(next), 250);
-        return next;
-      });
+      setVault({ ...fn(latest.current), updatedAt: new Date().toISOString() });
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      saveTimer.current = setTimeout(() => {
+        saveTimer.current = null;
+        persist(latest.current);
+      }, 250);
     },
-    [persist],
+    [persist, setVault],
   );
+
+  const peek = useCallback(() => latest.current, []);
+  const commit = useCallback(
+    async (fn: (v: Vault) => Vault) => {
+      const next = fn(latest.current);
+      if (next === latest.current) return;
+      setVault(next);
+      await persist(next);
+    },
+    [persist, setVault],
+  );
+
+  // Another browser tab may have saved since this one was last in front. Pick that up instead of
+  // saving an old copy over it.
+  useEffect(() => {
+    if (status !== "ready") return;
+    const refresh = async () => {
+      const raw = readRaw();
+      if (document.visibilityState === "hidden" || !raw || raw === lastRaw.current || saveTimer.current) return;
+      try {
+        const saved = JSON.parse(raw) as Saved;
+        const k = keyRef.current;
+        if (saved.enc !== !!k) return;
+        const data = saved.enc ? (JSON.parse(await unseal(k!.key, saved.sealed)) as Vault) : saved.data;
+        if (saveTimer.current || keyRef.current !== k) return;
+        lastRaw.current = raw;
+        setVault(migrate(data));
+      } catch {}
+    };
+    const onStorage = (e: StorageEvent) => e.key === KEY && refresh();
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [status, setVault]);
 
   // flush on hide
   useEffect(() => {
@@ -113,16 +167,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch {
       return false;
     }
-  }, []);
+  }, [setVault]);
 
   const lockNow = useCallback(() => {
     if (!keyRef.current) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
     persist(latest.current).then(() => {
       keyRef.current = null;
       setVault(emptyVault());
       setStatus("locked");
     });
-  }, [persist]);
+  }, [persist, setVault]);
 
   // auto-lock after being away
   useEffect(() => {
@@ -175,7 +231,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
     },
-    [persist],
+    [persist, setVault],
   );
 
   const replaceVault = useCallback(
@@ -184,21 +240,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setVault(m);
       persist(m);
     },
-    [persist],
+    [persist, setVault],
   );
 
   const wipeEverything = useCallback(async () => {
     keyRef.current = null;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = null;
     try {
       Object.keys(localStorage)
         .filter((k) => k.startsWith("veev."))
         .forEach((k) => localStorage.removeItem(k));
     } catch {}
+    indexedDB.deleteDatabase("veev-sync");
     await clearAllMedia();
     setHasLock(false);
     setVault(emptyVault());
     setStatus("ready");
-  }, []);
+  }, [setVault]);
 
   const value = useMemo<Ctx>(
     () => ({
@@ -207,6 +266,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       locked: status === "locked",
       hasLock,
       update,
+      peek,
+      commit,
       unlock,
       lockNow,
       setPasscode,
@@ -216,7 +277,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       replaceVault,
       wipeEverything,
     }),
-    [status, vault, hasLock, update, unlock, lockNow, setPasscode, removePasscode, sealForSync, importSealed, replaceVault, wipeEverything],
+    [status, vault, hasLock, update, peek, commit, unlock, lockNow, setPasscode, removePasscode, sealForSync, importSealed, replaceVault, wipeEverything],
   );
 
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;

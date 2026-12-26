@@ -13,6 +13,7 @@ import { MediaView } from "@/components/media";
 import { dayKey, fmtDate, money, partOfDay, pickOfDay, daysBetween, uid, cx } from "@/lib/util";
 import { verseFor } from "@/data/verses";
 import { VylieDay } from "@/components/vylie-day";
+import { SyncPrompt } from "@/components/cloud-sync";
 import { MoodAsk } from "@/components/mood-ask";
 import { HardMoments, SomethingNew, GoalCheck, WorkoutToday, momentFor } from "@/components/day-extras";
 import { ENCOURAGEMENT, MORNING_OPENERS, AFFIRMATIONS, HELLOS, HELLO_LINES, DAY_LINES } from "@/data/messages";
@@ -162,6 +163,8 @@ export default function Today() {
 
       {pod === "morning" && !gentle && <p className="-mt-3 font-serif text-xl italic text-ink-2">{opener}</p>}
       {weather && !gentle && <p className="-mt-4 text-sm text-ink-3">{weatherLine(weather)}</p>}
+
+      <SyncPrompt />
 
       <MoodAsk />
 

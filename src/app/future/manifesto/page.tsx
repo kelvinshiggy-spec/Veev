@@ -344,7 +344,7 @@ export default function ManifestoPage() {
           />
         )}
         <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-3">
-          <ImageIcon size={12} /> Stays on this device.
+          <ImageIcon size={12} /> Private to you.
         </p>
       </Section>
 

@@ -9,6 +9,7 @@ import { pullSealed, pushSealed, setSyncEnabled, syncEnabled, deleteAccount } fr
 import { Button, Card, Input, Label, Notice, PageHeader, Section, Toggle, Segmented } from "@/components/ui";
 import { getMedia } from "@/lib/media";
 import { b64 } from "@/lib/crypto";
+import { syncable } from "@/lib/merge";
 import { BRAND } from "@/lib/brand";
 import { CName } from "@/components/companion-name";
 
@@ -22,10 +23,10 @@ export default function Privacy() {
       <Section title="Where your information lives">
         <Card className="space-y-3 text-[15px] leading-relaxed text-ink-2">
           <p>
-            <strong className="font-medium text-ink">On this device.</strong> Everything you write, record and track is stored in this browser on this phone. Photos, voice notes and videos never leave it.
+            <strong className="font-medium text-ink">On this device.</strong> Everything you write, record and track is stored on this phone. Your browser and your home screen app each keep their own copy.
           </p>
           <p>
-            <strong className="font-medium text-ink">Optional encrypted backup.</strong> If you turn on sync, an encrypted copy is stored in the cloud. It&apos;s locked with your passcode before it leaves your phone, so the person who set up {BRAND.name}, and the database provider, can&apos;t read it.
+            <strong className="font-medium text-ink">Online, only if you turn on sync.</strong> An encrypted copy, including photos and recordings, is stored online so your copies match. It&apos;s locked on your phone first, so the person who set up {BRAND.name}, and the storage company, can&apos;t read it without your {st.supabase ? "passcode" : "sync code"}.
           </p>
           <p>
             <strong className="font-medium text-ink">Your AI companion.</strong> When you talk to <CName /> (and only then), your message, the conversation, and the profile details you allow are sent over an encrypted connection to the app&apos;s server and on to Anthropic to write a reply. The server doesn&apos;t log what you write. Anthropic&apos;s API terms apply to that processing.
@@ -54,7 +55,16 @@ export default function Privacy() {
         </Card>
       </Section>
 
-      {st.supabase ? <SyncSection hasLock={hasLock} /> : (
+      {st.sync ? (
+        <Section title="Sync">
+          <Card className="space-y-3">
+            <p className="text-[15px] text-ink-2">{vault.sync ? "Sync is on. Your browser and home screen app share the same encrypted copy." : "Sync is off, so this copy only lives here."}</p>
+            <Button full variant="soft" href="/me/sync">
+              {vault.sync ? "Sync settings" : "Set up sync"}
+            </Button>
+          </Card>
+        </Section>
+      ) : st.supabase ? <SyncSection hasLock={hasLock} /> : (
         <Section title="Backup & sync">
           <Notice>Cloud backup isn&apos;t set up on this deployment, so everything stays on this device only. Export a copy below if you&apos;d like a backup.</Notice>
         </Section>
@@ -304,7 +314,8 @@ function SyncSection({ hasLock }: { hasLock: boolean }) {
 }
 
 function ExportSection() {
-  const { vault } = useStore();
+  const { vault: all } = useStore();
+  const vault = syncable(all); // the sync code works like a password, so it stays out of the file
   const [withMedia, setWithMedia] = useState(false);
   const [busy, setBusy] = useState(false);
   const exportAll = async () => {
@@ -343,7 +354,7 @@ function ExportSection() {
 }
 
 function DeleteSection() {
-  const { wipeEverything } = useStore();
+  const { vault, wipeEverything } = useStore();
   const st = useAiStatus();
   const [confirm, setConfirm] = useState("");
   const [msg, setMsg] = useState("");
@@ -351,6 +362,7 @@ function DeleteSection() {
     <Section title="Delete">
       <Card className="space-y-4 border-rose/30">
         <p className="text-[15px] text-ink-2">Permanently erase everything on this device{st.supabase ? ", and optionally your account and cloud backup" : ""}. This can&apos;t be undone.</p>
+        {vault.sync && <p className="text-sm text-ink-2">Your online copy and other synced copies aren&apos;t erased. To delete the online one too, do that first in Sync settings.</p>}
         <Input placeholder='Type "DELETE" to confirm' value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         <Button
           variant="danger"
