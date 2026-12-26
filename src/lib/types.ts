@@ -38,6 +38,14 @@ export interface Profile {
   family: string; // parents and family, in her words
   favMovies: string;
   favMusic: string;
+  timeoutPlan?: TimeoutPlan; // Escalation & Arguments tab
+}
+
+export interface TimeoutPlan {
+  phrase: string;
+  spot: string;
+  minutes: number;
+  soothe: string;
 }
 
 export type PersonaId = "mila" | "sophie" | "elle" | "luna" | "chloe" | "claire" | "james" | "vylie";

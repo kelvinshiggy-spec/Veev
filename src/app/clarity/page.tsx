@@ -44,6 +44,11 @@ export default function ClarityHub() {
           <div className="mt-1 font-serif text-[22px] leading-tight">✨ Your glow-up toolkit</div>
           <div className="text-sm text-ink-3">Skill of the day, log what you learned, collect your wins</div>
         </LinkCard>
+        <LinkCard href="/arguments" className="col-span-2 !p-4">
+          <div className="eyebrow">Escalation &amp; arguments</div>
+          <div className="mt-1 font-serif text-[22px] leading-tight">💞 Keep it cute, keep it calm</div>
+          <div className="text-sm text-ink-3">You don&apos;t always have to reply. Cool-down scripts, a timeout plan, love lessons</div>
+        </LinkCard>
       </div>
 
       {recent.length > 0 && (

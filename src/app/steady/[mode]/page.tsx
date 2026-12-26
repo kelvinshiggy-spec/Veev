@@ -276,6 +276,9 @@ function Argument() {
             </Card>
           ))}
           <Notice tone="forest">While you cool off: another room, cold water on your face, or a walk outside on foot. Not the car.</Notice>
+          <Link href="/arguments" className="block text-center text-sm text-ink-3 underline">
+            More scripts, my timeout plan and love lessons
+          </Link>
           <Button full onClick={() => setI(2)}>
             I took a break
           </Button>
